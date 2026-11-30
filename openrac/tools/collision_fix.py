@@ -213,7 +213,7 @@ def make(level: mc.Level, water: float | None = None) -> dict | None:
     return {"text": text, "triangles": len(new), "replaced": [g for g in gone if g != NAME]}
 
 
-SECTION = re.compile(r'^\[node name="([^"]+)" parent="([^"]+)"', re.M)
+SECTION = re.compile(r'^\[node name="([^"]+)"(?: type="[^"]*")? parent="([^"]+)"', re.M)
 
 
 def remove_nodes(text: str, paths: list[str]) -> str:

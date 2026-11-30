@@ -46,8 +46,10 @@ SOFT_SINK = 0.45     # soft things may sink this share of their height on the hi
 # classes, the actors, are left as placed too: see animated().)
 HOVER = {13, 14, 15, 16, 1134, 758, 803}
 
-NODE = re.compile(r'^\[node name="([^"]+)" parent="([^"]+)"(?: instance=ExtResource\("([^"]+)"\))?')
-RESOURCE = re.compile(r'^\[ext_resource type="PackedScene" path="res://([^"]+)" id="([^"]+)"\]')
+# The editor's own saves add type=, uid=, unique_id=, index= and groups= to these heads.
+NODE = re.compile(r'^\[node name="([^"]+)"(?: type="[^"]*")? parent="([^"]+)"'
+                  r'(?:[^\n]*? instance=ExtResource\("([^"]+)"\))?')
+RESOURCE = re.compile(r'^\[ext_resource type="PackedScene"(?: uid="[^"]*")? path="res://([^"]+)" id="([^"]+)"\]')
 TRANSFORM = re.compile(r"^transform = Transform3D\(([^)]*)\)", re.M)
 CLASS = re.compile(r"_(\d+)\.(?:glb|tscn)$")
 KINDS = {"Game/Mobys": "moby", "Game/Ties": "tie", "Game/Shrubs": "shrub"}
@@ -145,7 +147,7 @@ def model_of(project: Path, res: str) -> tuple[Path, np.ndarray] | None:
         m = RESOURCE.match(line)
         if m:
             ids[m.group(2)] = m.group(1)
-    model = re.search(r'^\[node name="Model" parent="\." instance=ExtResource\("([^"]+)"\)\]\n(transform = Transform3D\(([^)]*)\))?', text, re.M)
+    model = re.search(r'^\[node name="Model" parent="\."[^\n]*? instance=ExtResource\("([^"]+)"\)\]\n(transform = Transform3D\(([^)]*)\))?', text, re.M)
     if not model or model.group(1) not in ids:
         return None
     m = np.eye(4)

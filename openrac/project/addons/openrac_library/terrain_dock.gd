@@ -107,7 +107,22 @@ func _ready() -> void:
 	update_rows()
 
 
+func _enter_tree() -> void:
+	var fs := EditorInterface.get_resource_filesystem()
+	if not fs.resources_reimported.is_connected(ground_reimported):
+		fs.resources_reimported.connect(ground_reimported)
+
+
+## The terrain's file was imported again: pick on the new ground from now on.
+func ground_reimported(resources: PackedStringArray) -> void:
+	if resources.has(Tools.terrain_res()):
+		picker.clear()
+
+
 func _exit_tree() -> void:
+	var fs := EditorInterface.get_resource_filesystem()
+	if fs.resources_reimported.is_connected(ground_reimported):
+		fs.resources_reimported.disconnect(ground_reimported)
 	if worker != null and worker.is_started():
 		worker.wait_to_finish()
 
@@ -184,15 +199,15 @@ func start(op: String, args: PackedStringArray, what: String, changes: bool = tr
 	worker.start(func() -> void:
 		var out: Array = []
 		var code := OS.execute(cmd["program"], cmd["args"], out, true)
-		var lines := PackedStringArray(String("\n".join(out)).split("\n", false))
+		var lines := PackedStringArray(String("\n".join(out)).replace("\r\n", "\n").split("\n", false))
 		done.call_deferred(code, lines, what, changes))
 
 
 func done(code: int, lines: PackedStringArray, what: String, changes: bool) -> void:
 	for b in buttons:
 		b.disabled = false
-	if changes:
-		picker.clear()
+	# The picker is cleared once the new ground is imported (ground_reimported), not here: a mouse
+	# move before that would read the old ground into it again.
 	var result: Dictionary = Tools.finished(code, lines, changes)
 	if not result.get("ok", false):
 		status.text = what + " failed: " + String(result.get("error", ""))
