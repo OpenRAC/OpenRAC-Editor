@@ -206,8 +206,9 @@ func run(command: Dictionary, fixing: bool = false) -> void:
 	var code: int = OS.execute(command["program"], command["args"], output, true)
 	var lines := PackedStringArray()
 
+	# Windows ends lines with \r\n: drop the \r or no marker line matches.
 	for chunk in output:
-		lines.append_array(String(chunk).split("\n", false))
+		lines.append_array(String(chunk).replace("\r\n", "\n").split("\n", false))
 
 	finish.call_deferred(code, lines, fixing)
 
@@ -274,8 +275,13 @@ func show_result(code: int, lines: PackedStringArray) -> void:
 		summary.text = "\n".join(said) if not said.is_empty() else "Couldn't build the level. Try again."
 
 	problems.visible = problems.item_count > 0
-	# Sized for the editor's display scale, never past most of its window.
-	dialog.popup_centered_clamped(Vector2(560, 320) * EditorInterface.get_editor_scale(), 0.8)
+	# Sized for the editor's display scale, never past most of its window. Before the first show the
+	# label has no width yet and puts each word on its own line, so the dialog would ask for the
+	# whole height: give both their size first.
+	var wanted := Vector2i(Vector2(560, 320) * EditorInterface.get_editor_scale())
+	summary.size = Vector2(summary.custom_minimum_size.x, 0)
+	dialog.size = wanted
+	dialog.popup_centered_clamped(wanted, 0.8)
 
 
 ## Selects the node a problem names ("<node>: <why>"), when the edited scene has it.

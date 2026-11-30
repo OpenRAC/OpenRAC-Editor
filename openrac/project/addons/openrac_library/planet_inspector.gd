@@ -194,7 +194,7 @@ static func export_to(path: String) -> void:
 		var code: int = OS.execute(python, args, output, true)
 		var lines := PackedStringArray()
 		for chunk in output:
-			lines.append_array(String(chunk).split("\n", false))
+			lines.append_array(String(chunk).replace("\r\n", "\n").split("\n", false))
 		finish.call_deferred(code, lines))
 
 
