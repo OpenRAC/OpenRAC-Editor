@@ -244,10 +244,11 @@ sea's height so nothing under it counts. `--keep-problems` packs a level as it i
    planet**. It packs the level, exports it and adds it to your mods in one step.
 3. Turn on **Mods** and play (section 4).
 
-For the flight there, put two PNGs in the level's `textures` folder: `flight_picture.png`
-(128x128, the planet the ship flies to, transparent around it) and `flight_caption.png` (256x32,
-its name). The game shows them in place of the template planet's. Without them the flight shows
-the template's.
+For the flight there, put `flight_picture.png` in the level's `textures` folder (128x128, the
+planet the ship flies to, transparent around it). The game shows it in place of the template
+planet's. Without it the flight shows the template's. The caption under it is the **Planet Name**
+in the game's own font. For a caption of your own, add `flight_caption.png` (256x32); it wins over
+the name.
 
 The first add gives the planet an id (`planet/id` in the project's `project.godot`). Keep it: adding again
 updates the same planet instead of adding a second one. **Export the levels again**
