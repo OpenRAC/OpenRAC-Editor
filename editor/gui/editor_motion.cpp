@@ -6,7 +6,6 @@
 #include "core/object/callable_mp.h"
 #include "core/math/random_pcg.h"
 #include "core/os/os.h"
-#include "core/version.h"
 #include "editor/editor_interface.h"
 #include "editor/editor_node.h"
 #include "editor/editor_string_names.h"
@@ -31,10 +30,6 @@ namespace {
 // The intro's moments, in seconds.
 constexpr double LOGO_IN = 0.15;
 constexpr double LOGO_IN_END = 0.75;
-constexpr double LINE_IN = 0.5;
-constexpr double LINE_IN_END = 1.0;
-constexpr double VERSION_IN = 0.75;
-constexpr double VERSION_IN_END = 1.1;
 constexpr double SHORTEST = 1.7; // It stays at least this long, unless skipped.
 constexpr double LONGEST = 8.0; // And leaves by then even if the level is still loading.
 constexpr double LEAVE = 0.55;
@@ -99,6 +94,27 @@ double EditorIntro::_now() const {
 // Everything on the intro is sized from the window, so it keeps its proportions from a small window to a big one.
 float EditorIntro::_unit() const {
 	return MAX((float)EDSCALE, get_size().y / 720.0f);
+}
+
+// Follows the progress dialog: new text fades in, and the last text fades out a moment after the dialog goes quiet.
+double EditorIntro::_loading_alpha(double p_now) {
+	const String current = leave_at < 0 && ProgressDialog::get_singleton() ? ProgressDialog::get_singleton()->get_state_text() : String();
+	if (!current.is_empty()) {
+		if (current != loading_text) {
+			loading_text = current;
+			loading_since = p_now;
+		}
+		loading_seen = p_now;
+	}
+	if (loading_text.is_empty()) {
+		return 0.0;
+	}
+	const double fade_out = 1.0 - phase(p_now, loading_seen + 1.0, loading_seen + 1.4);
+	if (fade_out <= 0.0 || leave_at >= 0) {
+		loading_text = String();
+		return 0.0;
+	}
+	return ease_out(phase(p_now, loading_since, loading_since + 0.25)) * fade_out;
 }
 
 float EditorIntro::_logo_width() const {
@@ -211,38 +227,20 @@ void EditorIntro::_notification(int p_what) {
 			const float grow = 0.94 + 0.06 * in + 0.08 * gone;
 			const Size2 logo_size = logo->get_size() * grow;
 			const float unit = _unit();
-			const Vector2 logo_pos = center - logo_size / 2 + Vector2(0, -size.y * 0.04 + 18 * unit * (1.0 - in));
+			const Vector2 logo_pos = center - logo_size / 2 + Vector2(0, 18 * unit * (1.0 - in)); // Dead centre.
 			draw_texture_rect(logo, Rect2(logo_pos, logo_size), false, Color(1, 1, 1, in * alpha));
 
-			// A gold line opens out from the middle under the logo.
-			const double line = ease_in_out(phase(t, LINE_IN, LINE_IN_END));
-			const float line_y = logo_pos.y + logo_size.y + 20 * unit;
-			const float half = logo_size.x * 0.4 * line;
-			const int pieces = 24;
-			for (int i = 0; i < pieces; i++) {
-				// Brightest in the middle, fading out to its ends.
-				const float a = 1.0 - Math::abs((i + 0.5f) / pieces * 2.0f - 1.0f);
-				const float x0 = center.x - half + (2 * half) * i / pieces;
-				draw_rect(Rect2(x0, line_y, 2 * half / pieces + 0.5f, Math::round(2 * unit)), Color(GOLD, a * alpha * line));
-			}
-
-			// The version fades in, quietly, under the line.
-			const double version_in = ease_out(phase(t, VERSION_IN, VERSION_IN_END));
-			if (version_in > 0) {
+			// What is loading right now, small in the bottom right corner. The last thing stays a moment,
+			// so quick steps can still be read.
+			const double text_alpha = _loading_alpha(t);
+			if (text_alpha > 0.0) {
 				const Ref<Font> main = get_theme_font(SNAME("main"), EditorStringName(EditorFonts));
 				const int small = Math::round(16 * unit);
-				const String version = OPENRAC_EDITOR_VERSION;
-				const float vw = main->get_string_size(version, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x;
-				draw_string(main, Vector2(center.x - vw / 2, line_y + (small + 14 * unit + 6 * unit * (1.0 - version_in))), version, HORIZONTAL_ALIGNMENT_LEFT, -1, small, Color(0.7, 0.67, 0.6, 0.8 * alpha * version_in));
-			}
-
-			// What is loading, quietly at the bottom.
-			const String loading = ProgressDialog::get_singleton() && leave_at < 0 ? ProgressDialog::get_singleton()->get_state_text() : String();
-			if (!loading.is_empty()) {
-				const Ref<Font> main = get_theme_font(SNAME("main"), EditorStringName(EditorFonts));
-				const int small = Math::round(18 * unit);
-				const float lw = main->get_string_size(loading, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x;
-				draw_string(main, Vector2(center.x - lw / 2, size.y - 48 * unit), loading, HORIZONTAL_ALIGNMENT_LEFT, -1, small, Color(0.78, 0.74, 0.66, 0.8 * alpha * in));
+				const float margin = 36 * unit;
+				const float max_width = size.x * 0.5f;
+				const float lw = MIN(max_width, main->get_string_size(loading_text, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x);
+				const float rise = 6 * unit * (1.0 - text_alpha);
+				draw_string(main, Vector2(size.x - margin - lw, size.y - margin + rise), loading_text, HORIZONTAL_ALIGNMENT_LEFT, lw, small, Color(0.78, 0.74, 0.66, 0.85 * alpha * text_alpha));
 			}
 		} break;
 	}
