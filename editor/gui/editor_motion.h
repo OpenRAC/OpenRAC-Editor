@@ -7,6 +7,7 @@
 #include "scene/main/node.h"
 
 class DPITexture;
+class ImageTexture;
 class TabContainer;
 class Window;
 
@@ -17,12 +18,21 @@ class EditorIntro : public Control {
 	GDCLASS(EditorIntro, Control);
 
 	Ref<DPITexture> logo;
+	Ref<ImageTexture> glow_texture;
+	float logo_width = 0.0f;
+	String loading_text; // What is shown in the corner.
+	double loading_since = 0.0;
+	double loading_seen = 0.0;
 	uint64_t last_usec = 0;
 	double clock = 0.0; // Its own time: a long freeze while loading does not skip the show.
 	double leave_at = -1.0; // On its clock; -1 until the editor is ready.
 
 	double _now() const;
 	void _finish();
+	float _unit() const;
+	double _loading_alpha(double p_now);
+	float _logo_width() const;
+	void _update_logo();
 
 protected:
 	void _notification(int p_what);
