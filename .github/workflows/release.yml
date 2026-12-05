@@ -99,7 +99,7 @@ jobs:
           merge-multiple: true
       - name: SHA256SUMS
         working-directory: dist
-        run: sha256sum ./*.zip | sed 's# \./# #' > SHA256SUMS && cat SHA256SUMS
+        run: sha256sum -- *.zip > SHA256SUMS && cat SHA256SUMS
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
